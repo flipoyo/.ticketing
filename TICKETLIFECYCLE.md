@@ -36,7 +36,7 @@ finishes a ticket.
 **What you need to do with it.** Give every new ticket its two prefixes
 when you create it (§2) and a branch line inside it (§3). Stamp and move it, and deep-archive a copy (§4.1), as part
 of the commit that implements it (§5), not as a later tidy-up, and deliver
-a commit message for every repository that changed (§5.1). Close the short
+one commit message, used in every repository that changed (§5.1). Close the short
 ticket it came from in the same change (§6).
 
 ```mermaid
@@ -264,13 +264,16 @@ the wrong answer to the first question the filename is there to answer.
 
 ### 5.1 Deliver the commit messages
 
-Finishing a ticket includes writing the commit message for **every
-repository the change touched** — the project's own, and each mounted
-configuration repository that changed. They are separate Git
-repositories, they commit separately, and each one needs a message that
-stands on its own.
+Finishing a ticket includes writing **one commit message** and using it
+unchanged in **every repository the change touched** — the project's own,
+and each mounted configuration repository that changed. They are separate
+Git repositories and they commit separately, but the message is the same
+in all of them (the project's `AgentConduct.md` §2 says how it is
+written), so a reader following any one of them finds the whole change
+described.
 
-Deliver them as text in the report that closes the ticket. A reader who
+Deliver it as text in the report that closes the ticket, once, followed
+by the list of repositories it goes with. A reader who
 was away from the work should be able to read the message and know what
 landed, without opening the diff.
 
