@@ -28,7 +28,8 @@ where `DevTickets/` lives and why it is private, the branch prefix and the
 priority-and-rank prefix an open ticket carries, the branch line every
 ticket states inside it, what the date stamp means, the commit messages a
 finished ticket owes, the short tickets plans are made from and the loop that turns
-them into plans, and what the rule does *not* cover.
+them into plans, what the rule does *not* cover, and roadmaps: how several developers
+share one goal, with a role in each ticket's name (§2.4, §8).
 
 **Who it is for.** Anyone — human or agent — who writes, ranks, or
 finishes a ticket.
@@ -66,8 +67,8 @@ superseded by another, is archived the same way — the stamp records when
 it stopped being live work, and the document itself says why.
 
 `DevTickets/` holds those two directories, `shortTickets/` for the
-requests plans are made from (§6), and a `README.md` saying how the three
-work together. Nothing else, and no ticket sitting loose at that level —
+requests plans are made from (§6), `Roadmap/` when several developers share a
+goal (§8), and a `README.md` saying how they work together. Nothing else, and no ticket sitting loose at that level —
 that is a filing mistake, not a state.
 
 ### 1.1 Where `DevTickets/` lives
@@ -167,6 +168,24 @@ any rank in either pile.
 Like the rank, the branch prefix is dropped when the ticket is archived
 (§5) — by then the branch has merged and the grouping has stopped being
 live.
+
+### 2.4 A role, for a ticket on a roadmap
+
+```
+DevTickets/openTickets/<branch>_<priority>-<rank>_<ROLE>_<Name>_DevPlanTicket.md
+DevTickets/openTickets/HT-BETA_1-4_DEV1_DvcBackend_DevPlanTicket.md
+```
+
+A ticket that a roadmap lists (§8) carries a third segment after its rank: the **role** that holds it, `ORX` or
+`DEV<n>`. Several people working towards one goal need to see from a directory listing whose lane a ticket is in, the
+same way the branch shows its workstream (§2.3).
+
+- **Within one role, the rank is the order of work.** Between roles the rank says nothing about who waits for whom:
+  the roadmap's table does.
+- **Only a ticket on a roadmap carries a role.** A ticket with no role is on no roadmap, and a reader can tell the two
+  apart from the name alone.
+- **The role is dropped on archiving**, with the branch and the rank (§5). The archived name is
+  `<YYYYMMDD>_<Name>_DevPlanTicket.md` as for any ticket, so anything that reads archived names is unaffected.
 
 ## 3. The branch a ticket's work lands on
 
@@ -360,3 +379,61 @@ place forever, are never ranked or stamped, and never move to `archive/`.
 The test is simple: a ticket describes work to be done and stops being
 true once it is done; a living document describes how things are and is
 kept true.
+
+## 8. Roadmaps — one goal, several developers
+
+A **roadmap** is the coordination plan of one goal that several developers share. It says who holds which ticket,
+who waits for whom, and where the plans are synced. It holds no design: each ticket holds its own. It is a living
+document until its goal is reached (§7), and it is as private as the tickets it lists (§1.1).
+
+**Where and what.** One file per goal, `DevTickets/Roadmap/<Goal>_Roadmap.md`. It opens with an abstract and a graph
+(DOCSTYLE §1). Then come, in this order: the roles, how to read a ticket's name (§2.4), a table of its tickets, the
+gates, the files two lanes both touch, the working rules, and the points still open. The table has one row per ticket:
+its link, its role, its **status**, what it waits for, what it unblocks, and what the goal needs from it.
+
+**The roles.**
+
+| Role | Holds |
+|---|---|
+| `ORX` | The sync of the plans towards the goal: writing the roadmap, ticket reviews and ranks, the gates, archiving, and the last ticket, which checks the goal itself. ORX answers every decision that changes a shared rule |
+| `DEV1`, `DEV2`, … | A lane of work, each defined in the roadmap by what it holds |
+
+A role is a lane, not a person: one person may hold two roles, but each ticket names one.
+
+**Three states, shown in the graph and in the table.** Every ticket node of the graph, and the *Status* column of the
+table, is in one of three states. The table repeats the graph in words, for a reader who cannot see colors.
+
+| Status | Means | Color |
+|---|---|---|
+| `done` | The ticket is archived | green, `#2E7D32` |
+| `ready` | Every ticket it waits for is archived, so it can start now | blue, `#1565C0` |
+| `waiting` | Something it waits for is not archived yet | grey, `#E0E0E0` |
+
+```
+classDef done fill:#2E7D32,color:#fff,stroke:#111,stroke-width:2px;
+classDef ready fill:#1565C0,color:#fff,stroke:#111,stroke-width:2px;
+classDef waiting fill:#E0E0E0,color:#222,stroke:#777,stroke-width:1px;
+```
+
+The legend sits under the graph, with the date of the state it shows.
+
+**When a roadmap ticket is archived.** Whoever archives it, human or agent, updates the roadmap **in the same
+change** that archives the ticket:
+
+- its node turns `done` and its status says so;
+- every ticket that waited only for it turns `ready`;
+- the gate it reaches is marked, with the date.
+
+ORX does everything else: re-ranks the piles and answers what the new state asks for.
+
+**Before implementing a roadmap ticket**, read its roadmap. Start a ticket only when it is `ready`, or only the steps
+its *Waits for* cell names as free. The gates say what must not be touched yet.
+
+**Who edits it.** Only ORX edits a roadmap, apart from the archiving update above. A developer who finds work the
+roadmap lacks writes a short ticket (§6), and ORX turns it into a plan and a row.
+
+**When the goal is reached.** When ORX's last ticket is archived, the roadmap is stamped and moved like a ticket:
+`DevTickets/archive/<YYYYMMDD>_<Goal>_Roadmap.md`, with its deep copy (§4.1).
+
+A project's own `DevTickets/README.md` says which roadmaps it has, and who holds ORX for each.
+
