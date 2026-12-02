@@ -29,7 +29,8 @@ priority-and-rank prefix an open ticket carries, the branch line every
 ticket states inside it, what the date stamp means, the commit messages a
 finished ticket owes, the short tickets plans are made from and the loop that turns
 them into plans, what the rule does *not* cover, and roadmaps: how several developers
-share one goal, with a role in each ticket's name (§2.4, §8).
+share one goal, with a role in each ticket's name (§2.4, §8), and the tickets one Operating Space leaves for another (§1.2).
+Last, the two owner commands that write tickets and roadmaps: `write DevPlanTicket` and `plan` (§9).
 
 **Who it is for.** Anyone — human or agent — who writes, ranks, or
 finishes a ticket.
@@ -68,7 +69,7 @@ it stopped being live work, and the document itself says why.
 
 `DevTickets/` holds those two directories, `shortTickets/` for the
 requests plans are made from (§6), `Roadmap/` when several developers share a
-goal (§8), and a `README.md` saying how they work together. Nothing else, and no ticket sitting loose at that level —
+goal (§8), `dependencies/` for what other Operating Spaces must do (§1.2), and a `README.md` saying how they work together. Nothing else, and no ticket sitting loose at that level —
 that is a filing mistake, not a state.
 
 ### 1.1 Where `DevTickets/` lives
@@ -82,6 +83,39 @@ internal plans, most of them about work that was dropped.
 
 Each project's own spec says where its `DevTickets/` sits. Everything below
 is written as `DevTickets/…` and means "wherever that project put it".
+
+### 1.2 Tickets for another Operating Space
+
+**An agent never writes a ticket in another Operating Space.** Work done in
+Operating Space 1 (OSp1) sometimes shows that Operating Space 2 (OSp2) must
+change. The worker of OSp1 does not touch OSp2, and does not file in its
+`DevTickets/` (AgentConduct §4.4). It writes a short ticket (§6) in its own
+tree:
+
+```
+DevTickets/dependencies/<OSp2-name>/<name>.md
+```
+
+`<OSp2-name>` is the name of the receiving Operating Space, spelled as its
+directory. The ticket says, in the words of OSp2 and without reference to the
+inner files of OSp1: what is needed, why, which ticket of OSp1 needs it, and
+whether that ticket waits for it. It carries no priority, no rank, no branch
+line: the receiving side gives them.
+
+**Only the owner command `transfer ticket` moves it** (AgentConduct §4.4).
+It copies the ticket unchanged into the `DevTickets/shortTickets/` of the
+Operating Space it names, and closes the original in
+`DevTickets/archive/.closedUserTicket/` of OSp1, with a line saying where it
+went (§6). Until then it is only a note in OSp1, and OSp2 knows nothing of
+it. The receiving side then treats it as any short ticket (§6.1).
+
+```mermaid
+graph LR
+    W["worker in OSp1"] -->|"writes, nothing else"| D["OSp1 DevTickets/dependencies/OSp2/name.md"]
+    D -->|"owner says: transfer ticket"| S["OSp2 DevTickets/shortTickets/name.md"]
+    D -->|"closed, same run"| C["OSp1 archive/.closedUserTicket/<br/>YYYYMMDD_name.md"]
+    W -. "never" .-> S
+```
 
 ## 2. The two prefixes an open ticket carries
 
@@ -430,10 +464,73 @@ ORX does everything else: re-ranks the piles and answers what the new state asks
 its *Waits for* cell names as free. The gates say what must not be touched yet.
 
 **Who edits it.** Only ORX edits a roadmap, apart from the archiving update above. A developer who finds work the
-roadmap lacks writes a short ticket (§6), and ORX turns it into a plan and a row.
+roadmap lacks writes a short ticket (§6), and ORX turns it into a plan and a row. The owner command `plan` (§9.2)
+writes or updates a roadmap.
 
 **When the goal is reached.** When ORX's last ticket is archived, the roadmap is stamped and moved like a ticket:
 `DevTickets/archive/<YYYYMMDD>_<Goal>_Roadmap.md`, with its deep copy (§4.1).
 
 A project's own `DevTickets/README.md` says which roadmaps it has, and who holds ORX for each.
 
+## 9. The owner commands that write tickets
+
+Two owner commands write the planning surface. Like `implement` (AgentConduct §4.1), the request is the permission, and
+the project's session entry states them as orders, with its own tools named. Both are orchestration work: they launch
+no worker, implement nothing, and write nothing outside the Operating Space (AgentConduct §4.4).
+
+### 9.1 `write DevPlanTicket` — one plan, cut into lanes
+
+**The trigger.** The owner says `write DevPlanTicket <object>`. The object is a short ticket, an open plan to rewrite or
+split, or a request said in the session.
+
+**What it does, in this order.**
+
+1. **Give the object a file.** A request said in the session is first written as a short ticket (§6), in the words of
+   the owner, so that there is a record to close.
+2. **Read the whole pile.** Every open ticket, and the roadmap the object belongs to, if any (§6.1 step 2): the new
+   plan agrees with them, or the ones it collides with are changed in the same run.
+3. **Ask before writing.** What changes the shape of the plan (the branch, the priority, a choice between two designs)
+   is asked of the owner. What the implementation will need decided goes into the ticket under *Decisions for the
+   owner*, to be asked before the first edit (AgentConduct §4.1 step 2).
+4. **Write the plan.** Its name as §2, with a role (§2.4) when a roadmap lists it; its `*Created:*` and `*Branch:*`
+   lines (§3); an abstract and a graph (DOCSTYLE §1); *Decisions for the owner*; and a **Lanes** section, always:
+   - each lane, with the files it alone owns;
+   - the interfaces two lanes share, which the orchestrator freezes in the spec before any lane starts, and the stub
+     each waiting lane codes against;
+   - the waves, and the gate that closes each one (AgentConduct §4.3).
+
+   A file two lanes both need is owned by one of them or becomes a frozen interface. A plan with one lane says why,
+   naming the file that two lanes would both edit; size alone is not a reason. Work another Operating Space must do is
+   not a lane: it is a dependency ticket (§1.2), and the plan says what waits for it.
+5. **Archive the object in the same change.** A short ticket is closed in `archive/.closedUserTicket/` (§6). A plan
+   rewritten, split or superseded is archived with its deep copy (§4.1, §5), and says which plan replaces it. The new
+   plan is appended to its pile (§2.1).
+6. **Report.** The plans written, renamed or archived, their lanes in one line each, the questions asked and their
+   answers, and one commit message (§5.1). No commit and no push unless the owner asks.
+
+**Why lanes always.** A plan without lanes is implemented by one worker, file after file, even when its parts never
+touch. Cutting it at writing time costs one section; cutting it at implementing time costs a second reading of the
+whole plan, and in practice does not happen.
+
+### 9.2 `plan` — a roadmap for several people
+
+**The trigger.** The owner says `plan <goal>`. The roles it writes, `ORX` and `DEV1`, `DEV2`, …, are held by people,
+each working in their own session (§8). They are not the lanes of one `implement` run, which are temporary agents
+under one orchestrator (AgentConduct §4.3); a DEV ticket has its own lanes as any plan does.
+
+**What it does, in this order.**
+
+1. **Read.** The goal, every open ticket, and the roadmap of this goal if one exists: then the run updates it, and
+   the owner saying `plan` acts as ORX for it (§8, *Who edits it*).
+2. **Ask, never invent people.** How many DEV roles, what each one holds, who holds ORX and each DEV, and the branch,
+   asked of the owner before writing.
+3. **Cut the goal into tickets, one role each.** A missing ticket is written as `write DevPlanTicket` writes one
+   (§9.1), lanes included. An existing one is renamed with its role (§2.4). ORX holds the gates and the last ticket,
+   which checks the goal itself.
+4. **Write the roadmap** in `DevTickets/Roadmap/<Goal>_Roadmap.md`, in the form of §8: abstract and graph, every
+   ticket node `done`, `ready` or `waiting` with the dated legend, the roles and who holds them, how to read a name,
+   the table, the gates, the files two roles both touch and which one owns each, the working rules, and the points
+   still open. A ticket waiting for another Operating Space waits for its dependency ticket (§1.2).
+5. **Register it.** The project's `DevTickets/README.md` names the roadmap and who holds ORX (§8).
+6. **Report.** The roadmap, the tickets written or renamed, the questions asked and their answers, and one commit
+   message (§5.1). No commit and no push unless the owner asks.
